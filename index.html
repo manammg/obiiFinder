@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OBI Kasse Helper</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --o:#f60; --od:#cc4d00;
+  --bg:#161616; --card:#232323; --card2:#2a2a2a;
+  --border:#363636; --muted:#777; --light:#f0f0ee;
+  --green:#4caf7d; --r:12px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--light);min-height:100vh;padding-bottom:60px;}
+
+/* HEADER */
+header{background:var(--card);border-bottom:3px solid var(--o);padding:11px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:50;}
+.logo{background:var(--o);color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:19px;padding:4px 12px;border-radius:6px;}
+.ht{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;}
+.hs{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;}
+
+/* TABS */
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:51px;z-index:49;}
+.tab{padding:12px 6px;text-align:center;cursor:pointer;font-size:11px;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;transition:all 0.15s;user-select:none;}
+.tab .ti{font-size:20px;display:block;margin-bottom:3px;}
+.tab.active{color:var(--o);border-bottom-color:var(--o);}
+.tab:hover{color:var(--light);}
+
+/* MAIN */
+.main{max-width:700px;margin:0 auto;padding:16px 14px;display:flex;flex-direction:column;gap:14px;}
+
+/* CARD */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:18px;}
+.lbl{font-family:'DM Mono',monospace;font-size:10px;color:var(--o);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;}
+
+/* PANEL */
+.panel{display:none;flex-direction:column;gap:14px;}
+.panel.active{display:flex;}
+
+/* ── PHOTO UPLOAD ── */
+.up-btn{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  background:var(--card2);border:2px dashed var(--border);border-radius:var(--r);
+  padding:22px;cursor:pointer;transition:all 0.2s;text-align:center;
+  font-size:14px;font-weight:600;color:var(--light);
+  position:relative;width:100%;
+}
+.up-btn:hover{border-color:var(--o);background:#221800;}
+.up-btn input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.up-btn .ui{font-size:28px;}
+#preview{width:100%;max-height:180px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:#111;display:none;margin-top:12px;}
+.preview-wrap{position:relative;}
+.rm-photo{position:absolute;top:6px;right:6px;background:#333;color:#fff;border:none;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:14px;display:none;align-items:center;justify-content:center;}
+.rm-photo.on{display:flex;}
+
+/* INPUTS */
+input[type=text],textarea,select{
+  width:100%;background:#111;border:1px solid var(--border);border-radius:9px;
+  color:var(--light);font-family:'DM Sans',sans-serif;font-size:14px;
+  padding:11px 14px;outline:none;transition:border-color 0.2s;
+}
+input[type=text]:focus,textarea:focus{border-color:var(--o);}
+input[type=text]::placeholder,textarea::placeholder{color:var(--muted);}
+textarea{resize:vertical;min-height:72px;}
+
+/* BUTTONS */
+.btn{
+  background:var(--o);color:#fff;border:none;border-radius:9px;
+  font-family:'Syne',sans-serif;font-weight:700;font-size:15px;
+  padding:13px 20px;cursor:pointer;transition:background 0.15s,transform 0.1s;
+  width:100%;display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn:hover{background:var(--od);}
+.btn:active{transform:scale(0.97);}
+.btn:disabled{background:#444;cursor:not-allowed;}
+.btn-sm{
+  background:var(--card2);color:var(--light);border:1px solid var(--border);border-radius:8px;
+  font-size:13px;font-weight:600;padding:9px 14px;cursor:pointer;transition:all 0.15s;
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+}
+.btn-sm:hover{border-color:var(--o);color:var(--o);}
+
+/* LANG PILLS */
+.pills{display:flex;gap:8px;margin-bottom:14px;}
+.pill{padding:7px 16px;border-radius:20px;font-size:12px;font-weight:600;border:2px solid var(--border);cursor:pointer;transition:all 0.15s;font-family:'DM Mono',monospace;}
+.pill.sel{border-color:var(--o);background:#2a1800;color:var(--o);}
+
+/* CHIPS */
+.chip-row{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px;}
+.chip{padding:7px 13px;border-radius:20px;font-size:12px;border:1px solid var(--border);cursor:pointer;transition:all 0.15s;background:#111;}
+.chip:hover{border-color:var(--o);}
+.chip.sel{border-color:var(--o);background:#2a1800;color:var(--o);font-weight:600;}
+.q-label{font-size:13px;font-weight:600;margin-bottom:6px;color:var(--light);}
+.q-sub{font-size:11px;color:var(--muted);margin-bottom:10px;}
+
+/* STATUS */
+.status{display:none;align-items:center;gap:10px;padding:12px 16px;background:#111;border-radius:9px;border:1px solid var(--border);font-family:'DM Mono',monospace;font-size:12px;color:var(--muted);}
+.status.on{display:flex;}
+.spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--o);border-radius:50%;animation:sp 0.8s linear infinite;flex-shrink:0;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+/* ERROR */
+.err{display:none;color:#ff6b6b;font-size:13px;padding:10px 14px;background:#1f0f0f;border-radius:8px;border:1px solid #3a1010;}
+.err.on{display:block;}
+
+/* RESULTS */
+.results{display:none;flex-direction:column;gap:10px;}
+.results.on{display:flex;}
+
+/* MAIN RESULT BOX — big & fast to read */
+.res-main{
+  background:#111;border:2px solid var(--o);border-radius:var(--r);
+  padding:16px 18px;animation:si 0.2s ease;
+}
+@keyframes si{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+.res-name{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--light);margin-bottom:4px;line-height:1.2;}
+.res-detail{font-size:13px;color:var(--muted);font-family:'DM Mono',monospace;margin-bottom:10px;}
+.res-copy-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* DESCRIPTION BOX — for when product isn't found */
+.desc-box{
+  background:#0f1a0f;border:1px solid var(--green);border-radius:var(--r);
+  padding:14px 16px;
+}
+.desc-box-lbl{font-size:10px;color:var(--green);font-family:'DM Mono',monospace;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;}
+.desc-text{font-size:14px;line-height:1.7;color:var(--light);}
+.desc-copy{margin-top:10px;}
+
+/* ALTERNATIVES */
+.alt{background:#111;border:1px solid var(--border);border-radius:9px;padding:12px 14px;display:flex;align-items:center;gap:10px;}
+.alt-info{flex:1;}
+.alt-name{font-size:13px;font-weight:600;}
+.alt-det{font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;}
+
+/* TIP BOX */
+.tip-box{font-size:12px;color:var(--muted);padding:10px 14px;border-left:3px solid var(--o);background:#1f1a10;border-radius:0 8px 8px 0;line-height:1.7;}
+
+/* SEARCH ROW */
+.s-row{display:flex;gap:8px;}
+.s-row input{flex:1;}
+
+/* COPY BUTTON */
+.cpbtn{background:transparent;border:1px solid var(--border);color:var(--muted);border-radius:7px;padding:7px 14px;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;transition:all 0.15s;white-space:nowrap;}
+.cpbtn:hover{border-color:var(--o);color:var(--o);}
+
+/* TOAST */
+.toast{position:fixed;bottom:20px;right:16px;background:var(--green);color:#fff;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;opacity:0;transform:translateY(8px);transition:all 0.2s;pointer-events:none;z-index:999;}
+.toast.on{opacity:1;transform:translateY(0);}
+
+/* MOBILE */
+@media(max-width:480px){
+  .tab{font-size:10px;padding:10px 4px;}
+  .tab .ti{font-size:18px;}
+  .res-name{font-size:17px;}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">OBI</div>
+  <div>
+    <div class="ht">Kasse Helper</div>
+    <div class="hs">Kein Barcode? Kein Problem.</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="setMode('photo')"><span class="ti">📷</span>Foto</div>
+  <div class="tab" onclick="setMode('lang')"><span class="ti">🌍</span>EN / فارسی</div>
+  <div class="tab" onclick="setMode('guide')"><span class="ti">🧭</span>Guided</div>
+</div>
+
+<div class="main">
+
+  <!-- ═══ PHOTO ═══ -->
+  <div class="panel active" id="panel-photo">
+    <div class="card">
+      <div class="lbl">① Foto hochladen</div>
+      <label class="up-btn" id="upLabel">
+        <input type="file" id="fileInput" accept="image/*">
+        <span class="ui">📷</span>
+        <span id="upText">Foto auswählen / Kamera öffnen</span>
+      </label>
+      <div class="preview-wrap">
+        <img id="preview" alt="Vorschau">
+        <button class="rm-photo" id="rmPhoto" onclick="removePhoto(event)">✕</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="lbl">② Kurze Beschreibung (optional)</div>
+      <input type="text" id="photoDesc" placeholder="z.B. red screw M8 · Blumentopf 20cm · white wood paint">
+      <button class="btn" id="photoBtn" style="margin-top:10px" onclick="doPhotoSearch()">
+        🔍 Produkt identifizieren
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══ LANGUAGE ═══ -->
+  <div class="panel" id="panel-lang">
+    <div class="card">
+      <div class="lbl">Language / زبان</div>
+      <div class="pills">
+        <div class="pill sel" id="lb-en" onclick="setLang('en')">🇬🇧 English</div>
+        <div class="pill" id="lb-fa" onclick="setLang('fa')">🇮🇷 فارسی</div>
+      </div>
+      <div id="lang-en">
+        <textarea id="enInput" placeholder="Describe what the product does, what it looks like, or where it's used.&#10;e.g. 'small metal bracket to hang shelf on wall' or 'L-shaped plastic pipe connector 20mm'"></textarea>
+        <button class="btn" id="enBtn" style="margin-top:10px" onclick="doLangSearch('en')">🔍 Find German name</button>
+      </div>
+      <div id="lang-fa" style="display:none">
+        <textarea id="faInput" dir="rtl" style="text-align:right;font-size:15px" placeholder="محصول را به فارسی توضیح دهید&#10;مثلاً: پیچ فلزی کوچک برای دیوار · رنگ سفید برای چوب · شیلنگ آب باغ"></textarea>
+        <button class="btn" id="faBtn" style="margin-top:10px" onclick="doLangSearch('fa')">🔍 نام آلمانی را پیدا کن</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ GUIDED ═══ -->
+  <div class="panel" id="panel-guide">
+    <div class="card">
+      <div class="lbl">🧭 Kein Foto nötig — 4 Fragen</div>
+      <div class="q-label">1. Category / Kategorie</div>
+      <div class="chip-row" id="c-cat">
+        <div class="chip" data-k="cat" data-v="Schrauben/Dübel">🔩 Screws/Plugs</div>
+        <div class="chip" data-k="cat" data-v="Farbe/Lack">🎨 Paint</div>
+        <div class="chip" data-k="cat" data-v="Werkzeug">🔧 Tools</div>
+        <div class="chip" data-k="cat" data-v="Pflanzen/Garten">🌿 Garden</div>
+        <div class="chip" data-k="cat" data-v="Rohre/Schläuche">🚿 Pipes</div>
+        <div class="chip" data-k="cat" data-v="Kleber/Dichtmittel">🧴 Glue</div>
+        <div class="chip" data-k="cat" data-v="Elektro">💡 Electrical</div>
+        <div class="chip" data-k="cat" data-v="Holz/Platten">🪵 Wood</div>
+        <div class="chip" data-k="cat" data-v="Topf/Behälter">🪴 Pot</div>
+        <div class="chip" data-k="cat" data-v="Sonstiges">📦 Other</div>
+      </div>
+      <div class="q-label" style="margin-top:12px">2. Material</div>
+      <div class="chip-row" id="c-mat">
+        <div class="chip" data-k="mat" data-v="Metall">⚙️ Metal</div>
+        <div class="chip" data-k="mat" data-v="Kunststoff">🧪 Plastic</div>
+        <div class="chip" data-k="mat" data-v="Holz">🪵 Wood</div>
+        <div class="chip" data-k="mat" data-v="Glas">🫙 Glass</div>
+        <div class="chip" data-k="mat" data-v="Keramik/Ton">🏺 Ceramic</div>
+        <div class="chip" data-k="mat" data-v="Gummi">⚫ Rubber</div>
+        <div class="chip" data-k="mat" data-v="unbekannt">❓ Unknown</div>
+      </div>
+      <div class="q-label" style="margin-top:12px">3. Color / Farbe</div>
+      <div class="chip-row" id="c-col">
+        <div class="chip" data-k="col" data-v="weiß">⬜ White</div>
+        <div class="chip" data-k="col" data-v="schwarz">⬛ Black</div>
+        <div class="chip" data-k="col" data-v="silber/grau">🔘 Silver</div>
+        <div class="chip" data-k="col" data-v="braun">🟫 Brown</div>
+        <div class="chip" data-k="col" data-v="grün">🟩 Green</div>
+        <div class="chip" data-k="col" data-v="rot">🟥 Red</div>
+        <div class="chip" data-k="col" data-v="terrakotta">🟧 Terracotta</div>
+        <div class="chip" data-k="col" data-v="gemischt">🌈 Other</div>
+      </div>
+      <div class="q-label" style="margin-top:12px">4. Size / Extra (optional)</div>
+      <input type="text" id="guideExtra" placeholder="e.g. M8 · 20cm · 1 liter · large · round · for outdoors">
+      <button class="btn" id="guideBtn" style="margin-top:12px" onclick="doGuidedSearch()">🔍 Find Product</button>
+    </div>
+  </div>
+
+  <!-- STATUS -->
+  <div class="status" id="statusBar"><div class="spin"></div><span id="statusTxt">Analyzing…</span></div>
+  <div class="err" id="errMsg"></div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+
+    <!-- PRIMARY RESULT -->
+    <div class="res-main" id="resPrimary" style="display:none">
+      <div class="lbl" style="margin-bottom:8px">✓ Produkt gefunden</div>
+      <div class="res-name" id="resName"></div>
+      <div class="res-detail" id="resDetail"></div>
+      <div class="res-copy-row">
+        <button class="btn-sm" onclick="copyTxt(document.getElementById('resName').textContent)">📋 Name kopieren</button>
+        <button class="btn-sm" onclick="copyTxt(document.getElementById('resFullDe').textContent)">📋 Volltext kopieren</button>
+      </div>
+      <div id="resFullDe" style="display:none"></div>
+    </div>
+
+    <!-- GERMAN DESCRIPTION — always shown, even if product not found -->
+    <div class="desc-box" id="descBox" style="display:none">
+      <div class="desc-box-lbl">📝 Beschreibung auf Deutsch — für die Kollegin</div>
+      <div class="desc-text" id="descText"></div>
+      <div class="desc-copy">
+        <button class="btn-sm" onclick="copyTxt(document.getElementById('descText').textContent)">📋 Beschreibung kopieren</button>
+      </div>
+    </div>
+
+    <!-- ALTERNATIVES -->
+    <div id="altsList"></div>
+
+    <!-- TIP -->
+    <div class="tip-box" id="tipBox" style="display:none"></div>
+
+    <!-- SEARCH LINKS -->
+    <div class="card" style="padding:14px">
+      <div class="lbl">Suche öffnen</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-sm" id="gShopBtn" onclick="openSearch('gshop')">🛒 Google Shopping</button>
+        <button class="btn-sm" id="gBtn" onclick="openSearch('google')">🔍 Google</button>
+        <button class="btn-sm" id="obiBtn" onclick="openSearch('obi')">🏪 OBI.de</button>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /main -->
+
+<div class="toast" id="toast">✓ Kopiert!</div>
+
+<script>
+// ── STATE ──
+let selectedFile = null;
+let lastSearchTerm = '';
+let answers = {cat:'', mat:'', col:''};
+
+// ── MODE / LANG ──
+function setMode(m) {
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',['photo','lang','guide'][i]===m));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+m).classList.add('active');
+  clearResults();
+}
+function setLang(l) {
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('sel'));
+  document.getElementById('lb-'+l).classList.add('sel');
+  document.getElementById('lang-en').style.display = l==='en'?'block':'none';
+  document.getElementById('lang-fa').style.display = l==='fa'?'block':'none';
+}
+
+// ── FILE UPLOAD ──
+const fi = document.getElementById('fileInput');
+fi.addEventListener('change', e => { if(e.target.files[0]) handleFile(e.target.files[0]); });
+
+function handleFile(f) {
+  selectedFile = f;
+  const img = document.getElementById('preview');
+  img.src = URL.createObjectURL(f);
+  img.style.display = 'block';
+  document.getElementById('rmPhoto').classList.add('on');
+  document.getElementById('upText').textContent = '✓ ' + f.name;
+}
+function removePhoto(e) {
+  e.preventDefault(); e.stopPropagation();
+  selectedFile = null;
+  document.getElementById('preview').style.display = 'none';
+  document.getElementById('rmPhoto').classList.remove('on');
+  document.getElementById('upText').textContent = 'Foto auswählen / Kamera öffnen';
+  document.getElementById('fileInput').value = '';
+}
+
+// ── CHIPS ──
+document.querySelectorAll('.chip').forEach(c => {
+  c.addEventListener('click', function() {
+    const k = this.dataset.k;
+    document.querySelectorAll('.chip[data-k="'+k+'"]').forEach(x=>x.classList.remove('sel'));
+    this.classList.add('sel');
+    answers[k] = this.dataset.v;
+  });
+});
+
+// ── API ──
+async function callClaude(messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages})
+  });
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.error?.message||'API error');
+  return d.content.map(b=>b.text||'').join('');
+}
+function parseJSON(raw) {
+  const s = raw.indexOf('{'), e = raw.lastIndexOf('}');
+  if(s<0||e<0) throw new Error('No JSON in response');
+  return JSON.parse(raw.slice(s,e+1));
+}
+async function toB64(file) {
+  return new Promise((res,rej)=>{
+    const r=new FileReader();
+    r.onload=()=>res(r.result.split(',')[1]);
+    r.onerror=rej;
+    r.readAsDataURL(file);
+  });
+}
+
+const PROMPT_SUFFIX = `
+Respond ONLY with valid JSON (no markdown, no text outside):
+{
+  "found": true or false,
+  "name": "Full German product name, or empty string if not found",
+  "artikelnummer": "OBI article number if known, else null",
+  "detail": "Size, material, color, quantity — in German",
+  "description_de": "2-3 sentence German description a cashier can use to explain the product to a colleague or supervisor. Be specific: what it is, what it looks like, what it's used for.",
+  "tip_de": "Very short tip in German: how to enter this at the register or which category to use",
+  "search_term": "Best 3-word German search term for finding this product online"
+}`;
+
+// ── PHOTO SEARCH ──
+async function doPhotoSearch() {
+  const desc = document.getElementById('photoDesc').value.trim();
+  if(!selectedFile && !desc){showErr('Bitte Foto hochladen oder Beschreibung eingeben.');return;}
+  clearResults(); setBtn('photoBtn',true);
+  const parts = [];
+  if(selectedFile){
+    setStatus('Foto wird verarbeitet…');
+    const b64 = await toB64(selectedFile);
+    parts.push({type:'image',source:{type:'base64',media_type:selectedFile.type||'image/jpeg',data:b64}});
+  }
+  const prompt = `You are an expert at identifying OBI hardware store (Germany) products.
+${selectedFile?'Analyze this product image.':''}
+${desc?'Cashier description: "'+desc+'"':''}
+Identify the product and create a helpful German description.`+PROMPT_SUFFIX;
+  parts.push({type:'text',text:prompt});
+  setStatus('KI analysiert…');
+  try {
+    const raw = await callClaude([{role:'user',content:parts}]);
+    const data = parseJSON(raw);
+    showResults(data);
+  } catch(e){hideStatus();showErr('Fehler: '+e.message);}
+  setBtn('photoBtn',false);
+}
+
+// ── LANG SEARCH ──
+async function doLangSearch(lang) {
+  const val = lang==='en'
+    ? document.getElementById('enInput').value.trim()
+    : document.getElementById('faInput').value.trim();
+  if(!val){showErr(lang==='en'?'Please describe the product.':'لطفاً محصول را توضیح دهید.');return;}
+  clearResults(); setBtn(lang==='en'?'enBtn':'faBtn',true);
+  const langName = lang==='en'?'English':'Farsi/Persian';
+  const prompt = `You are an expert at identifying OBI hardware store (Germany) products.
+The cashier described a product in ${langName}: "${val}"
+Find the German OBI product name and description.`+PROMPT_SUFFIX;
+  setStatus('Übersetzung & Suche…');
+  try {
+    const raw = await callClaude([{role:'user',content:prompt}]);
+    const data = parseJSON(raw);
+    showResults(data);
+  } catch(e){hideStatus();showErr('Error: '+e.message);}
+  setBtn(lang==='en'?'enBtn':'faBtn',false);
+}
+
+// ── GUIDED SEARCH ──
+async function doGuidedSearch() {
+  const extra = document.getElementById('guideExtra').value.trim();
+  if(!answers.cat && !answers.mat && !answers.col && !extra){
+    showErr('Please select at least one option above.');return;
+  }
+  clearResults(); setBtn('guideBtn',true);
+  const prompt = `You are an expert at identifying OBI hardware store (Germany) products.
+Clues from cashier:
+- Category: ${answers.cat||'unknown'}
+- Material: ${answers.mat||'unknown'}
+- Color: ${answers.col||'unknown'}
+- Extra: ${extra||'none'}
+Find the most likely product.`+PROMPT_SUFFIX;
+  setStatus('Produkt wird gesucht…');
+  try {
+    const raw = await callClaude([{role:'user',content:prompt}]);
+    const data = parseJSON(raw);
+    showResults(data);
+  } catch(e){hideStatus();showErr('Error: '+e.message);}
+  setBtn('guideBtn',false);
+}
+
+// ── SHOW RESULTS ──
+function showResults(d) {
+  hideStatus();
+  const results = document.getElementById('results');
+  results.classList.add('on');
+
+  // Primary product
+  const prim = document.getElementById('resPrimary');
+  if(d.found && d.name) {
+    document.getElementById('resName').textContent = d.name;
+    document.getElementById('resDetail').textContent = d.detail||'';
+    const full = d.name + (d.detail ? ' — ' + d.detail : '') + (d.artikelnummer ? ' | Art-Nr: '+d.artikelnummer : '');
+    document.getElementById('resFullDe').textContent = full;
+    prim.style.display = 'block';
+  } else {
+    prim.style.display = 'none';
+  }
+
+  // German description — ALWAYS shown
+  const db = document.getElementById('descBox');
+  if(d.description_de) {
+    document.getElementById('descText').textContent = d.description_de;
+    db.style.display = 'block';
+  } else { db.style.display = 'none'; }
+
+  // Tip
+  const tb = document.getElementById('tipBox');
+  if(d.tip_de){tb.textContent='💬 '+d.tip_de;tb.style.display='block';}
+  else tb.style.display='none';
+
+  // Search term
+  lastSearchTerm = d.search_term || d.name || '';
+  
+  results.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+// ── SEARCH OPENERS ──
+function openSearch(type) {
+  const q = lastSearchTerm || 'OBI Produkt';
+  const urls = {
+    gshop: 'https://www.google.com/search?tbm=shop&q=' + encodeURIComponent(q + ' OBI'),
+    google: 'https://www.google.com/search?q=' + encodeURIComponent(q + ' OBI Deutschland'),
+    obi: 'https://www.obi.de/search/?q=' + encodeURIComponent(q)
+  };
+  window.open(urls[type], '_blank');
+}
+
+// ── HELPERS ──
+function setStatus(msg){document.getElementById('statusBar').classList.add('on');document.getElementById('statusTxt').textContent=msg;}
+function hideStatus(){document.getElementById('statusBar').classList.remove('on');}
+function showErr(msg){const e=document.getElementById('errMsg');e.textContent=msg;e.classList.add('on');}
+function hideErr(){document.getElementById('errMsg').classList.remove('on');}
+function clearResults(){hideErr();document.getElementById('results').classList.remove('on');document.getElementById('resPrimary').style.display='none';document.getElementById('descBox').style.display='none';document.getElementById('tipBox').style.display='none';document.getElementById('altsList').innerHTML='';}
+function setBtn(id,dis){const b=document.getElementById(id);if(b)b.disabled=dis;}
+function copyTxt(text){
+  navigator.clipboard.writeText(text).catch(()=>{});
+  const t=document.getElementById('toast');t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'),1800);
+}
+</script>
+</body>
+</html>
